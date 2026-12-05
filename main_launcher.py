@@ -9,6 +9,9 @@ import webbrowser
 import socket
 import time
 
+# Carpeta del proyecto: permite lanzar el launcher desde cualquier directorio
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+
 class LambdaCommandCenter:
     def __init__(self, root):
         self.root = root
@@ -352,7 +355,7 @@ class LambdaCommandCenter:
             messagebox.showwarning("Falta Infraestructura", 
                                   "¡MLflow (puerto 5001) no está activo!\n\nSe requiere MLflow para descargar el modelo entrenado en la Speed Layer.")
 
-        path = self.modules[key]["path"]
+        path = os.path.join(BASE_DIR, self.modules[key]["path"])
         if not os.path.exists(path):
             self.log(key, f"❌ Archivo no encontrado: {path}", "ERROR")
             return
@@ -360,13 +363,23 @@ class LambdaCommandCenter:
         env = os.environ.copy()
         env["PYTHONIOENCODING"] = "utf-8" # Fix emojis encoding in Windows
         
-        try:
+        # Opciones de arranque según el sistema operativo
+        popen_kwargs = {}
+        if os.name == "nt":
+            # Windows: ocultar la ventana de consola del subproceso
             startupinfo = subprocess.STARTUPINFO()
             startupinfo.dwFlags |= subprocess.STARTF_USESHOWWINDOW
+            popen_kwargs["startupinfo"] = startupinfo
+            popen_kwargs["creationflags"] = subprocess.CREATE_NO_WINDOW
+        else:
+            # macOS/Linux: nuevo grupo de procesos para poder detenerlo limpio
+            popen_kwargs["start_new_session"] = True
 
-            p = subprocess.Popen([sys.executable, "-u", path], 
+        try:
+            p = subprocess.Popen([sys.executable, "-u", path],
                                  stdout=subprocess.PIPE, stderr=subprocess.PIPE,
-                                 text=True, encoding='utf-8', env=env, startupinfo=startupinfo)
+                                 text=True, encoding='utf-8', errors='replace',
+                                 env=env, cwd=BASE_DIR, **popen_kwargs)
             self.processes[key] = p
             self.set_led(key, True)
             self.log(key, f"▶ INICIANDO: {self.modules[key]['name']}", "SYSTEM")
