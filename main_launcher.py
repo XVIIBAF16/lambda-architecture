@@ -9,6 +9,14 @@ import webbrowser
 import socket
 import time
 
+def popen_platform_kwargs():
+    """STARTUPINFO solo existe en Windows; en macOS/Linux Popen no lo necesita."""
+    if os.name != "nt":
+        return {}
+    startupinfo = subprocess.STARTUPINFO()
+    startupinfo.dwFlags |= subprocess.STARTF_USESHOWWINDOW
+    return {"startupinfo": startupinfo}
+
 class LambdaCommandCenter:
     def __init__(self, root):
         self.root = root
@@ -361,12 +369,9 @@ class LambdaCommandCenter:
         env["PYTHONIOENCODING"] = "utf-8" # Fix emojis encoding in Windows
         
         try:
-            startupinfo = subprocess.STARTUPINFO()
-            startupinfo.dwFlags |= subprocess.STARTF_USESHOWWINDOW
-
             p = subprocess.Popen([sys.executable, "-u", path], 
                                  stdout=subprocess.PIPE, stderr=subprocess.PIPE,
-                                 text=True, encoding='utf-8', env=env, startupinfo=startupinfo)
+                                 text=True, encoding='utf-8', env=env, **popen_platform_kwargs())
             self.processes[key] = p
             self.set_led(key, True)
             self.log(key, f"▶ INICIANDO: {self.modules[key]['name']}", "SYSTEM")

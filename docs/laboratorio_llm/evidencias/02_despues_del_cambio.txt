@@ -1,0 +1,18 @@
+$ git diff --stat
+ main_launcher.py | 13 +++++++++----
+ 1 file changed, 9 insertions(+), 4 deletions(-)
+
+$ venv/bin/python -m unittest tests.test_launcher_subprocess -v
+test_conserva_startupinfo_en_windows (tests.test_launcher_subprocess.PopenKwargsTest.test_conserva_startupinfo_en_windows) ... ok
+test_sin_startupinfo_fuera_de_windows (tests.test_launcher_subprocess.PopenKwargsTest.test_sin_startupinfo_fuera_de_windows) ... ok
+test_start_proc_lanza_y_captura_salida (tests.test_launcher_subprocess.StartProcTest.test_start_proc_lanza_y_captura_salida) ... ok
+
+----------------------------------------------------------------------
+Ran 3 tests in 0.262s
+
+OK
+
+  mensajes del launcher: ['▶ INICIANDO: Script de prueba', 'ok', '⏹ PROCESO FINALIZADO (Cerrado)']
+
+$ venv/bin/python -m py_compile main_launcher.py && echo compila
+compila
