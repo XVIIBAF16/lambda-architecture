@@ -14,14 +14,14 @@
 | Commit final | Código: `06b1bf7` (2026-12-05). Entrega: último commit de `laboratorio-llm`, el que agrega este reporte (ver `git log`) |
 | Fecha de elaboración | 2026-12-05 |
 | Agente/modelo y forma de acceso | Claude Code (CLI) con Claude Opus 5.5, en la terminal de la misma Mac |
-| Sistema operativo usado | macOS 13.7.8 (22H730), Intel x86_64; además Linux Debian 13 en contenedor `python:3.12-slim` sobre Colima |
+| Sistema operativo usado | macOS 13.7.8 (22H730), Intel x86_64; además Linux Debian 13 en contenedor `python:3.12-slim` sobre Colima, y Windows 11 Home 10.0.26300 (64 bits) |
 
 ## 2. Resumen ejecutivo
 
 - **Necesidad o problema observado:** el centro de comando `main_launcher.py` no podía arrancar ningún módulo en macOS ni en Linux: `start_proc` usaba `subprocess.STARTUPINFO`, que solo existe en Windows, y mostraba `❌ Error al iniciar subproceso: module 'subprocess' has no attribute 'STARTUPINFO'`.
 - **Mejora propuesta e implementada:** la función `popen_platform_kwargs()` entrega `startupinfo` a `Popen` solo cuando `os.name == "nt"`; en los demás sistemas, `Popen` se llama sin ese argumento. Todo lo demás de la llamada queda igual.
 - **Resultado comprobado:** la prueba `tests/test_launcher_subprocess.py` ejecuta el `start_proc` real con un script que imprime «ok». Antes del cambio falla con el error anterior en macOS y en Linux. Después pasa en ambos, y el launcher registra `▶ INICIANDO`, `ok` y `⏹ PROCESO FINALIZADO`.
-- **Limitación más importante:** la ventana Tkinter **no se abrió** en ninguna prueba porque el Python de esta Mac no tiene Tk. Además, Windows **no se probó en un equipo real**: solo se probó con un doble de prueba.
+- **Limitación más importante:** la ventana Tkinter **no se abrió** en ninguna prueba porque el Python de esta Mac no tiene Tk. En Windows 11 sí se ejecutaron las pruebas automatizadas con el `STARTUPINFO` real, pero tampoco se abrió la ventana ahí.
 
 ## 3. Estado inicial y alcance
 
@@ -146,7 +146,7 @@ flowchart TB
 | Mac anfitrión | Launcher, procesos Python, datos | macOS 13.7.8 x86_64, Python 3.12.7 | `evidencias/01_…`, `02_…` |
 | VM Colima | Contenedores de infraestructura | Colima 0.10.3, Docker 29.5.2 | La pila completa corrió el 2026-11-05 (reporte anterior); **no se volvió a levantar** para esta mejora |
 | Contenedor `python:3.12-slim` | Solo la prueba del launcher (en Linux) | Debian 13, Python 3.12.16, sin Tk | `evidencias/03_linux_contenedor.txt` |
-| Windows | Launcher | — | `NO PROBADO` |
+| Equipo Windows | Solo la prueba del launcher | Windows 11 Home 10.0.26300, 64 bits; Python 3.12.10 con Tk 8.6 | `evidencias/04_windows.txt` |
 
 **Descripción, diferencias entre entornos y evidencia:** la arquitectura desplegada no cambia: mismos nodos, contenedores y puertos. El cambio es en qué sistema operativo del anfitrión puede ejecutarse el launcher. El contenedor de Linux **no forma parte del despliegue**: solo se usó para probar. La GUI necesita Tk, que no está instalado en el Python de la Mac ni en la imagen `slim`.
 
@@ -224,7 +224,8 @@ sequenceDiagram
 | `PopenKwargsTest.test_conserva_startupinfo_en_windows` | macOS y Linux con doble de prueba | Con `os.name="nt"` devuelve `startupinfo` con `STARTF_USESHOWWINDOW` | OK | `02_…`, `03_…` | PASA (solo unitaria) |
 | Abrir la GUI y pulsar «▶ INICIAR» | macOS + Tk | Consola con la salida del módulo | No se ejecutó: falta `_tkinter` | — | NO PROBADO |
 | Escenario completo sensor → API lanzado desde la GUI con la pila Docker | macOS + Colima | Datos hasta `/unified/PACIENTE-100` | No se ejecutó | — | NO PROBADO |
-| Launcher en Windows real | Windows | Sin regresión | — | — | NO PROBADO |
+| `py -m unittest tests.test_launcher_subprocess -v` (desde la raíz, commit `da5c62c`) | Windows 11 Home 10.0.26300, Python 3.12.10, Tk 8.6 | 3 pruebas OK; `start_proc` usa el `STARTUPINFO` real | `Ran 3 tests … OK`; el launcher lanzó el proceso y capturó «ok». Los símbolos `▶`/`⏹` se ven mal en el archivo por la codificación de PowerShell al guardarlo; la aserción sobre esos textos pasó | `evidencias/04_windows.txt` | PASA |
+| Mismo test con el código de antes y GUI en Windows (pasos 4 y 5 de `PRUEBA_WINDOWS.md`) | Windows 11 | Ambos pasan; sin ventanas de consola extra | No se ejecutó | — | NO PROBADO |
 
 **Tipos de prueba:** todas son automatizadas y de unidad o componente. `StartProcTest` usa el `Popen` real con un proceso real, pero sin ventana. Si falta Tk, sustituye `tkinter` solo para poder importar el módulo. **No hay prueba de integración con Kafka, PostgreSQL ni MLflow** para esta mejora: esa infraestructura no participa en el cambio, y el flujo completo se observó el 2026-11-05 con los procesos lanzados a mano.
 
@@ -236,14 +237,14 @@ sequenceDiagram
 - **Sistemas/entornos probados:** ver la tabla siguiente.
 - **Límite de la afirmación de compatibilidad:**
   - no se afirma que la GUI funcione en macOS ni en Linux, solo que el arranque de subprocesos ya no falla;
-  - no se afirma nada de Windows más allá de que el código ejecuta la misma llamada que antes.
+  - en Windows 11 se comprobó con la prueba automatizada que el arranque sigue funcionando con `STARTUPINFO`; no se abrió la GUI ni se comprobó a simple vista que no aparezcan ventanas de consola extra.
 - **Obstáculo de entorno, no del código:** el Python de Homebrew no trae Tk. Instalar `python-tk@3.12` habría actualizado `python@3.12` de 3.12.7 a 3.12.16, que es la base del `venv`. No se hizo para no arriesgar el entorno que ya funciona.
 
 | Entorno probado | Versión | Comando/caso | Resultado | Evidencia |
 |---|---|---|---|---|
 | macOS (Intel) | 13.7.8, Python 3.12.7 | `unittest tests.test_launcher_subprocess` | PASA (antes: FALLA) | `01_…`, `02_…` |
 | Linux (contenedor) | Debian 13, Python 3.12.16 | Igual | PASA (antes: FALLA) | `03_…` |
-| Windows | — | — | NO PROBADO | — |
+| Windows 11 Home | 10.0.26300, Python 3.12.10 | `unittest tests.test_launcher_subprocess` | PASA (sin regresión) | `04_windows.txt` |
 
 ## 6. Uso del agente de LLM
 
@@ -268,13 +269,13 @@ sequenceDiagram
    Decidí no meter un `if` directamente dentro de `start_proc` y mejor sacar la parte que depende del sistema operativo a una función aparte, `popen_platform_kwargs()`. Así pude probar el caso de Windows simulándolo, aunque no tengo Windows. También decidí dejar fuera las rutas relativas y las fuentes de Windows, aunque vi que también son problemas, porque quería un cambio pequeño que pudiera comprobar completo. Otra decisión fue no instalar Tk: hacerlo iba a actualizar el Python de Homebrew sobre el que está mi `venv`, y después de todo lo que me costó dejar funcionando pandas y MLflow en noviembre no quise arriesgarlo.
 
 3. **¿Qué evidencia te permite decir que la mejora funciona o qué te impide afirmarlo todavía?**
-   Escribí la prueba antes de cambiar el código, así que tengo las dos cosas: con el código original falla con el mismo error de `STARTUPINFO`, y con el cambio pasa. Eso lo comprobé en mi Mac y en un contenedor de Linux, con un proceso real que imprime «ok» y que el launcher captura. Lo que no puedo afirmar es que la ventana funcione completa, porque nunca la abrí (no tengo Tk), ni que en Windows siga igual en una computadora real, porque eso solo lo probé simulado.
+   Escribí la prueba antes de cambiar el código, así que tengo las dos cosas: con el código original falla con el mismo error de `STARTUPINFO`, y con el cambio pasa. Eso lo comprobé en mi Mac y en un contenedor de Linux, con un proceso real que imprime «ok» y que el launcher captura. Lo que no puedo afirmar es que la ventana funcione completa, porque nunca la abrí (no tengo Tk), Lo de Windows sí lo pude comprobar al final en una computadora con Windows 11: ahí las pruebas usan el `STARTUPINFO` real y pasan, así que el cambio no rompió nada allá. Pero tampoco abrí la ventana en Windows.
 
 4. **¿Qué límite o riesgo arquitectónico revisarías en una siguiente iteración?**
    Las rutas relativas. El launcher y varios módulos (`data/raw/100`, `data/datalake`) asumen que se ejecutan desde la raíz del repositorio; si se lanzan desde otra carpeta, no encuentran los archivos o escriben datos donde no deben. También revisaría el retraso de la speed layer que vi en noviembre: el detector procesaba unas 55 muestras por segundo y el sensor manda unas 100, así que se iba atrasando.
 
 5. **¿Qué harías distinto al trabajar con un agente la próxima vez?**
-   No dejarlo para el final. La propuesta la tenía lista desde el 21 de noviembre, pero la implementé hasta el día de la entrega, y por eso no me dio tiempo de probar la ventana ni de buscar a alguien con Windows. También aprendí a no aceptar lo que dice el agente sin ver la salida: en la prueba de Linux el primer intento falló, y no era por el código sino porque Colima no comparte la carpeta `/tmp`. Si no hubiera revisado la salida, habría pensado que el cambio no funcionaba en Linux.
+   No dejarlo para el final. La propuesta la tenía lista desde el 21 de noviembre, pero la implementé hasta el día de la entrega, y por eso no me dio tiempo de probar la ventana; la prueba en Windows la alcancé a hacer, pero solo la parte automatizada. También aprendí a no aceptar lo que dice el agente sin ver la salida: en la prueba de Linux el primer intento falló, y no era por el código sino porque Colima no comparte la carpeta `/tmp`. Si no hubiera revisado la salida, habría pensado que el cambio no funcionaba en Linux.
 
 ## 8. Reproducción y archivos de entrega
 
@@ -284,15 +285,16 @@ sequenceDiagram
 4. **Señal esperada:** `Ran 3 tests … OK` y `mensajes del launcher: ['▶ INICIANDO: Script de prueba', 'ok', '⏹ PROCESO FINALIZADO (Cerrado)']`.
 5. **Para ver el fallo original:** `git checkout 39cacad -- main_launcher.py`, ejecutar el mismo comando y después `git checkout laboratorio-llm -- main_launcher.py`.
 6. **En Linux sin instalar nada** (con Docker): `docker run --rm -v "$PWD":/src:ro python:3.12-slim sh -c 'cp -r /src/main_launcher.py /src/tests /tmp && cd /tmp && python -m unittest tests.test_launcher_subprocess -v'`
-7. **Límites:** no se reproducen la GUI ni Windows (ver 5.2).
+7. **En Windows:** seguir [`PRUEBA_WINDOWS.md`](PRUEBA_WINDOWS.md).
+8. **Límites:** la GUI no se reprodujo en ningún sistema (ver 5.2).
 
 ### Lista de archivos enlazados
 
 - [Código: `main_launcher.py`](../../main_launcher.py) · diff: `git diff a2ca335 06b1bf7 -- main_launcher.py`
 - [Propuesta/decisión: `AVANCE_SABADO.md`](AVANCE_SABADO.md)
 - [Prueba: `tests/test_launcher_subprocess.py`](../../tests/test_launcher_subprocess.py)
-- [Evidencias](evidencias/): `01_antes_del_cambio.txt`, `02_despues_del_cambio.txt`, `03_linux_contenedor.txt`
-- Commits: `aef46cf` (estado previo), `39cacad` (prueba), `06b1bf7` (mejora), `4a60e3e` (Linux)
+- [Evidencias](evidencias/): `01_antes_del_cambio.txt`, `02_despues_del_cambio.txt`, `03_linux_contenedor.txt`, `04_windows.txt`
+- Commits: `aef46cf` (estado previo), `39cacad` (prueba), `06b1bf7` (mejora), `4a60e3e` (Linux), `24bee09` (Windows)
 
 ## 9. Lista de revisión antes de entregar
 
