@@ -57,7 +57,7 @@ services:
     image: ghcr.io/mlflow/mlflow:latest
     ports:
       - "5001:5000"
-    command: mlflow server --backend-store-uri sqlite:///mlflow.db --default-artifact-root ./mlruns --host 0.0.0.0
+    command: mlflow server --backend-store-uri sqlite:///mlflow.db --serve-artifacts --artifacts-destination /mlruns --host 0.0.0.0
     volumes:
       - ./batch/mlruns:/mlruns
       - ./batch/mlflow.db:/mlflow.db
