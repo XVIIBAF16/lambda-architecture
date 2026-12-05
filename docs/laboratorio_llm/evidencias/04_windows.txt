@@ -1,0 +1,23 @@
+﻿# Prueba en Windows - 2026-12-05 14:36
+## Commit: da5c62c
+
+Caption                   Version    OSArchitecture
+-------                   -------    --------------
+Microsoft Windows 11 Home 10.0.26300 64 bits       
+
+
+
+python 3.12.10 | os.name = nt | Tk 8.6 | STARTUPINFO: True
+
+## Después del cambio (rama laboratorio-llm)
+$ py -m unittest tests.test_launcher_subprocess -v
+test_conserva_startupinfo_en_windows (tests.test_launcher_subprocess.PopenKwargsTest.test_conserva_startupinfo_en_windows) ... ok
+test_sin_startupinfo_fuera_de_windows (tests.test_launcher_subprocess.PopenKwargsTest.test_sin_startupinfo_fuera_de_windows) ... ok
+test_start_proc_lanza_y_captura_salida (tests.test_launcher_subprocess.StartProcTest.test_start_proc_lanza_y_captura_salida) ... ok
+
+----------------------------------------------------------------------
+Ran 3 tests in 0.270s
+
+OK
+
+  mensajes del launcher: ['▶ INICIANDO: Script de prueba', 'ok', '⏹ PROCESO FINALIZADO (Cerrado)']
