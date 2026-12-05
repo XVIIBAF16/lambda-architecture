@@ -1,0 +1,32 @@
+# Linux en contenedor python:3.12-slim sobre Colima (VM x86_64), Docker 29.5.2
+# Fecha: 2026-12-05 13:49
+
+## Commit 39cacad: main_launcher.py ANTES del cambio
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/w/tests/test_launcher_subprocess.py", line 69, in test_start_proc_lanza_y_captura_salida
+    self.assertFalse([m for m in messages if m.startswith("❌")], messages)
+AssertionError: ["❌ Error al iniciar subproceso: module 'subprocess' has no attribute 'STARTUPINFO'"] is not false : ["❌ Error al iniciar subproceso: module 'subprocess' has no attribute 'STARTUPINFO'"]
+
+----------------------------------------------------------------------
+Ran 3 tests in 0.213s
+
+FAILED (failures=1, errors=2)
+
+  mensajes del launcher: ["❌ Error al iniciar subproceso: module 'subprocess' has no attribute 'STARTUPINFO'"]
+
+## Commit 06b1bf7: main_launcher.py DESPUÉS del cambio
+PRETTY_NAME="Debian GNU/Linux 13 (trixie)"
+Python 3.12.16
+ImportError: libtk8.6.so: cannot open shared object file: No such file or directory
+$ python -m unittest tests.test_launcher_subprocess -v
+test_conserva_startupinfo_en_windows (tests.test_launcher_subprocess.PopenKwargsTest.test_conserva_startupinfo_en_windows) ... ok
+test_sin_startupinfo_fuera_de_windows (tests.test_launcher_subprocess.PopenKwargsTest.test_sin_startupinfo_fuera_de_windows) ... ok
+test_start_proc_lanza_y_captura_salida (tests.test_launcher_subprocess.StartProcTest.test_start_proc_lanza_y_captura_salida) ... ok
+
+----------------------------------------------------------------------
+Ran 3 tests in 0.262s
+
+OK
+
+  mensajes del launcher: ['▶ INICIANDO: Script de prueba', 'ok', '⏹ PROCESO FINALIZADO (Cerrado)']
