@@ -7,7 +7,7 @@
 | Dato | Información |
 |---|---|
 | Nombre de quien entrega | Fabián Martínez Alonso |
-| Grupo y equipo, si aplica | `PENDIENTE` (trabajo individual) |
+| Grupo y equipo, si aplica | Individual: Fabián Martínez Alonso |
 | Repositorio o copia evaluada | <https://github.com/XVIIBAF16/lambda-architecture> (fork de <https://github.com/jrruiz68/lambda-architecture>); copia local `~/Documents/lambda/lambda-architecture` |
 | Rama | `laboratorio-llm` |
 | Commit inicial | `a2ca335` · 2026-09-08 · «Correcion en Readme» |
