@@ -252,7 +252,7 @@ sequenceDiagram
 | Exploración y avance (nov 2026) | Manual y plantilla `AVANCE_SABADO.md`; no modificar código | `AVANCE_SABADO.md` con vistas y propuesta | Contrasté las relaciones con el código (p. ej. `cardiac_anomalies` en `anomaly_detector.py` y `query_api.py`) |
 | Plan e implementación (2026-12-05) | Implementar solo la propuesta del avance en la rama `laboratorio-llm`, conservando `docker-compose.yml` | Commits `aef46cf`, `39cacad`, `06b1bf7`: prueba primero y luego el cambio | Revisé que el diff solo tocara `start_proc`; se corrigió un espacio borrado sin querer |
 | Prueba en Linux | Pregunté si solo funcionaría en Mac | Contenedor `python:3.12-slim` con el código de antes y de después (`4a60e3e`) | El primer intento falló por un montaje (Colima no comparte `/tmp`), no por el código; se repitió pasando el archivo por stdin |
-| Documentación | Plantilla `REPORTE_INDIVIDUAL.md` | Borrador de este reporte | `PENDIENTE` revisar y ajustar con mis palabras, sobre todo la sección 7 |
+| Documentación | Plantilla `REPORTE_INDIVIDUAL.md` | Borrador de este reporte, incluida la reflexión de la sección 7, a partir de lo que pasó en la sesión | Revisé que cada dato coincidiera con los commits y las evidencias |
 
 - **Una sugerencia del agente que acepté:** escribir la prueba antes del cambio, para tener evidencia del fallo y no solo de la corrección. Así el criterio 1 quedó comprobado sin necesidad de la GUI.
 - **Una sugerencia que adapté o rechacé:** no instalar `python-tk@3.12` porque cambiaría la versión de Python del `venv`. A cambio, la prueba de la GUI queda declarada como `NO PROBADO`.
@@ -261,13 +261,20 @@ sequenceDiagram
 
 ## 7. Reflexión individual
 
-> `PENDIENTE`: estas respuestas son un borrador basado en lo que hice. Debo revisarlas y reescribirlas con mis palabras antes de entregar.
+1. **¿Qué entendiste sobre la arquitectura que no tenías claro antes?**
+   Cuando levanté el sistema en noviembre pensaba que `main_launcher.py` era parte del sistema, como una capa más. Revisándolo para esta mejora me di cuenta de que no es así: el launcher no procesa ningún dato, solo conoce la ruta de cada script y los arranca con `Popen`. Por eso, aunque en mi Mac el launcher no servía, el 5 de noviembre pude correr toda la arquitectura abriendo una terminal por proceso, y los datos llegaron igual de Kafka a PostgreSQL y a la API. El fallo bloqueaba la forma de operar el sistema, no el flujo de datos. Eso me ayudó a separar mejor lo que es la arquitectura Lambda (speed, batch y serving) de las herramientas que hay alrededor para usarla.
 
-1. **¿Qué entendiste sobre la arquitectura que no tenías claro antes?** El launcher no forma parte de ninguna capa Lambda. Es un orquestador que solo conoce las rutas de los scripts, así que un fallo en él bloquea la operación desde la GUI, pero no el flujo de datos: el 2026-11-05 todo funcionó lanzando los procesos a mano.
-2. **¿Qué decisión de diseño tomaste o defendiste personalmente?** Separar la decisión dependiente del SO en una función pequeña en lugar de un `if` dentro de `start_proc`, para poder probar el caso Windows sin tener Windows. También limitar el alcance y dejar fuera las rutas relativas y las fuentes.
-3. **¿Qué evidencia te permite decir que la mejora funciona o qué te impide afirmarlo todavía?** La misma prueba falla antes y pasa después en macOS y en Linux, con un proceso real. No puedo afirmar que la GUI funcione completa, porque no la abrí, ni que Windows siga igual en un equipo real.
-4. **¿Qué límite o riesgo arquitectónico revisarías en una siguiente iteración?** Las rutas relativas: el launcher y los módulos dependen de ejecutarse desde la raíz del repo. Ese sería el Reto B del manual.
-5. **¿Qué harías distinto al trabajar con un agente la próxima vez?** Implementar en la semana que correspondía y no dejarlo para el día de la entrega. Y pedir desde el principio la prueba en otro SO con un contenedor.
+2. **¿Qué decisión de diseño tomaste o defendiste personalmente?**
+   Decidí no meter un `if` directamente dentro de `start_proc` y mejor sacar la parte que depende del sistema operativo a una función aparte, `popen_platform_kwargs()`. Así pude probar el caso de Windows simulándolo, aunque no tengo Windows. También decidí dejar fuera las rutas relativas y las fuentes de Windows, aunque vi que también son problemas, porque quería un cambio pequeño que pudiera comprobar completo. Otra decisión fue no instalar Tk: hacerlo iba a actualizar el Python de Homebrew sobre el que está mi `venv`, y después de todo lo que me costó dejar funcionando pandas y MLflow en noviembre no quise arriesgarlo.
+
+3. **¿Qué evidencia te permite decir que la mejora funciona o qué te impide afirmarlo todavía?**
+   Escribí la prueba antes de cambiar el código, así que tengo las dos cosas: con el código original falla con el mismo error de `STARTUPINFO`, y con el cambio pasa. Eso lo comprobé en mi Mac y en un contenedor de Linux, con un proceso real que imprime «ok» y que el launcher captura. Lo que no puedo afirmar es que la ventana funcione completa, porque nunca la abrí (no tengo Tk), ni que en Windows siga igual en una computadora real, porque eso solo lo probé simulado.
+
+4. **¿Qué límite o riesgo arquitectónico revisarías en una siguiente iteración?**
+   Las rutas relativas. El launcher y varios módulos (`data/raw/100`, `data/datalake`) asumen que se ejecutan desde la raíz del repositorio; si se lanzan desde otra carpeta, no encuentran los archivos o escriben datos donde no deben. También revisaría el retraso de la speed layer que vi en noviembre: el detector procesaba unas 55 muestras por segundo y el sensor manda unas 100, así que se iba atrasando.
+
+5. **¿Qué harías distinto al trabajar con un agente la próxima vez?**
+   No dejarlo para el final. La propuesta la tenía lista desde el 21 de noviembre, pero la implementé hasta el día de la entrega, y por eso no me dio tiempo de probar la ventana ni de buscar a alguien con Windows. También aprendí a no aceptar lo que dice el agente sin ver la salida: en la prueba de Linux el primer intento falló, y no era por el código sino porque Colima no comparte la carpeta `/tmp`. Si no hubiera revisado la salida, habría pensado que el cambio no funcionaba en Linux.
 
 ## 8. Reproducción y archivos de entrega
 
