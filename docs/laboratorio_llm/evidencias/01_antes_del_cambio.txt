@@ -1,0 +1,48 @@
+$ git rev-parse --short HEAD
+aef46cf
+$ sw_vers; uname -m
+ProductName:		macOS
+ProductVersion:		13.7.8
+BuildVersion:		22H730
+x86_64
+$ venv/bin/python --version
+Python 3.12.7
+$ venv/bin/python -c 'import tkinter'
+ModuleNotFoundError: No module named '_tkinter'
+$ venv/bin/python -m unittest tests.test_launcher_subprocess -v
+test_conserva_startupinfo_en_windows (tests.test_launcher_subprocess.PopenKwargsTest.test_conserva_startupinfo_en_windows) ... ERROR
+test_sin_startupinfo_fuera_de_windows (tests.test_launcher_subprocess.PopenKwargsTest.test_sin_startupinfo_fuera_de_windows) ... ERROR
+test_start_proc_lanza_y_captura_salida (tests.test_launcher_subprocess.StartProcTest.test_start_proc_lanza_y_captura_salida) ... FAIL
+
+======================================================================
+ERROR: test_conserva_startupinfo_en_windows (tests.test_launcher_subprocess.PopenKwargsTest.test_conserva_startupinfo_en_windows)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/fabianmartinezalonso/Documents/lambda/lambda-architecture/tests/test_launcher_subprocess.py", line 88, in test_conserva_startupinfo_en_windows
+    kwargs = main_launcher.popen_platform_kwargs()
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AttributeError: module 'main_launcher' has no attribute 'popen_platform_kwargs'
+
+======================================================================
+ERROR: test_sin_startupinfo_fuera_de_windows (tests.test_launcher_subprocess.PopenKwargsTest.test_sin_startupinfo_fuera_de_windows)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/fabianmartinezalonso/Documents/lambda/lambda-architecture/tests/test_launcher_subprocess.py", line 78, in test_sin_startupinfo_fuera_de_windows
+    self.assertEqual(main_launcher.popen_platform_kwargs(), {})
+                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AttributeError: module 'main_launcher' has no attribute 'popen_platform_kwargs'
+
+======================================================================
+FAIL: test_start_proc_lanza_y_captura_salida (tests.test_launcher_subprocess.StartProcTest.test_start_proc_lanza_y_captura_salida)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/fabianmartinezalonso/Documents/lambda/lambda-architecture/tests/test_launcher_subprocess.py", line 69, in test_start_proc_lanza_y_captura_salida
+    self.assertFalse([m for m in messages if m.startswith("❌")], messages)
+AssertionError: ["❌ Error al iniciar subproceso: module 'subprocess' has no attribute 'STARTUPINFO'"] is not false : ["❌ Error al iniciar subproceso: module 'subprocess' has no attribute 'STARTUPINFO'"]
+
+----------------------------------------------------------------------
+Ran 3 tests in 0.204s
+
+FAILED (failures=1, errors=2)
+
+  mensajes del launcher: ["❌ Error al iniciar subproceso: module 'subprocess' has no attribute 'STARTUPINFO'"]
